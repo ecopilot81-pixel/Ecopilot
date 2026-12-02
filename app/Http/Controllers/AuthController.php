@@ -60,6 +60,7 @@ class AuthController extends Controller
                 'id',
                 'name',
                 'email',
+                'rol_id',
                 'puntos_totales',
                 'estado_usuario',
             ]),

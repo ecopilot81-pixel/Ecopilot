@@ -16,6 +16,7 @@ class PuntoRecolecioneController extends Controller
     // CREAR UN REGISTRO 
     public function store(Request $request) {
 
+        $this->authorizeAdministrator($request);
         $validated = $request->validate([
             'nombre_lugar'     => 'required|string|max:255',
             'direccion'        => 'required|string|max:255',
@@ -24,10 +25,11 @@ class PuntoRecolecioneController extends Controller
             'telefono'         => 'nullable|string|max:20',
             'horario_atencion' => 'required|string|max:255',
             'estado_punto'     => 'nullable|string|in:activo,inactivo',
-            'administrador_id' => 'required|exists:users,id',
             'zona_id'          => 'required|exists:zonas,id',
         ]);
 
+        // El administrador se toma de la sesión autenticada, nunca del formulario.
+        $validated['administrador_id'] = $request->user()->id;
         $punto = PuntoRecolecione::create($validated);
         return response()->json($punto, 201);
     }
@@ -40,6 +42,7 @@ class PuntoRecolecioneController extends Controller
     // ACTUALIZAR REGISTRO
 public function update(Request $request, $id) 
 {
+    $this->authorizeAdministrator($request);
     $punto = PuntoRecolecione::findOrFail($id);
 
     $validated = $request->validate([
@@ -59,10 +62,20 @@ public function update(Request $request, $id)
     return response()->json($punto, 200);
 }
     // ELIMINIAR UN REGISTRO 
-    public function destroy($id) {
+    public function destroy(Request $request, $id) {
 
+        $this->authorizeAdministrator($request);
         $punto = PuntoRecolecione::findOrFail($id);
         $punto->delete();
         return response()->json(['message' => 'Eliminado correctamente'], 200);
+    }
+
+    private function authorizeAdministrator(Request $request): void
+    {
+        abort_unless(
+            $request->user()->role?->nombre === 'Administrador',
+            403,
+            'Solo un administrador puede gestionar puntos de recolección.'
+        );
     }
 }

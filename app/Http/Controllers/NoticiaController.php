@@ -24,6 +24,11 @@ class NoticiaController extends Controller
     // CREAR UN REGISTRO
     public function store(Request $request)
     {
+        abort_unless(
+            $request->user()?->role?->nombre === 'Administrador',
+            403,
+            'Solo un administrador puede publicar noticias.'
+        );
 
         $validated = $request->validate([
             'titulo' => 'required|string|max:255',

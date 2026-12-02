@@ -49,6 +49,7 @@ Route::middleware('auth:sanctum')->group(function () {
             'id',
             'name',
             'email',
+            'rol_id',
             'puntos_totales',
             'estado_usuario',
         ]);
@@ -59,6 +60,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/my-collection', [WebAuthController::class, 'currentCollection']);
     Route::get('/my-chat-history', [HistorialChatController::class, 'index']);
     Route::post('/my-chat-history', [HistorialChatController::class, 'store']);
+    Route::post('/mobile/noticias', [NoticiaController::class, 'store']);
 });
 
 // RUTA TIPO-MATERIAL
@@ -97,7 +99,13 @@ Route::apiResource('perfiles', PerfileController::class);
 // RUTA PASE-PROGRESO
 Route::apiResource('progresos', ProgresoPaseController::class);
 // RUTA PUNTO-RECOLECION
-Route::apiResource('puntos', PuntoRecolecioneController::class);
+Route::apiResource('puntos', PuntoRecolecioneController::class)->only(['index', 'show']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/puntos', [PuntoRecolecioneController::class, 'store']);
+    Route::put('/puntos/{punto}', [PuntoRecolecioneController::class, 'update']);
+    Route::patch('/puntos/{punto}', [PuntoRecolecioneController::class, 'update']);
+    Route::delete('/puntos/{punto}', [PuntoRecolecioneController::class, 'destroy']);
+});
 // RUTA RANKING-SEMANAL
 Route::apiResource('rankings', RankingSemanaleController::class);
 // RUTA RECOMPENSA-RECLAMADA
