@@ -22,7 +22,6 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\TiendaItemController;
 use App\Http\Controllers\TipoMaterialeController;
 use App\Http\Controllers\UserController;
-use App\Http\Controllers\WebAuthController;
 use App\Http\Controllers\ZonaController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -55,12 +54,6 @@ Route::middleware('auth:sanctum')->group(function () {
         ]);
     });
     Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/my-profile', [WebAuthController::class, 'currentProfile']);
-    Route::put('/my-profile', [WebAuthController::class, 'updateCurrentProfile']);
-    // Exige sesión, contraseña y limita intentos al eliminar la cuenta autenticada.
-    Route::post('/my-profile/delete', [WebAuthController::class, 'deleteCurrentAccount'])
-        ->middleware('throttle:5,1');
-    Route::get('/my-collection', [WebAuthController::class, 'currentCollection']);
     Route::get('/my-chat-history', [HistorialChatController::class, 'index']);
     Route::post('/my-chat-history', [HistorialChatController::class, 'store']);
     Route::post('/mobile/noticias', [NoticiaController::class, 'store']);
