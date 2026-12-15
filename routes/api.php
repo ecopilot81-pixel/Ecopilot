@@ -57,10 +57,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/my-profile', [WebAuthController::class, 'currentProfile']);
     Route::put('/my-profile', [WebAuthController::class, 'updateCurrentProfile']);
+    // Exige sesión, contraseña y limita intentos al eliminar la cuenta autenticada.
+    Route::post('/my-profile/delete', [WebAuthController::class, 'deleteCurrentAccount'])
+        ->middleware('throttle:5,1');
     Route::get('/my-collection', [WebAuthController::class, 'currentCollection']);
     Route::get('/my-chat-history', [HistorialChatController::class, 'index']);
     Route::post('/my-chat-history', [HistorialChatController::class, 'store']);
     Route::post('/mobile/noticias', [NoticiaController::class, 'store']);
+    // Completa el CRUD móvil de noticias con las validaciones administrativas del controlador.
+    Route::put('/mobile/noticias/{id}', [NoticiaController::class, 'updateFromMobile']);
+    Route::delete('/mobile/noticias/{id}', [NoticiaController::class, 'destroyFromMobile']);
 });
 
 // RUTA TIPO-MATERIAL

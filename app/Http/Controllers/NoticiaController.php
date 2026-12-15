@@ -3,12 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Noticia;
-use Cloudinary\Api\Exception\ApiError;
 use Cloudinary\Cloudinary;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
 
 class NoticiaController extends Controller
 {
@@ -24,12 +21,6 @@ class NoticiaController extends Controller
     // CREAR UN REGISTRO
     public function store(Request $request)
     {
-        abort_unless(
-            $request->user()?->role?->nombre === 'Administrador',
-            403,
-            'Solo un administrador puede publicar noticias.'
-        );
-
         $validated = $request->validate([
             'titulo' => 'required|string|max:255',
             'resumen' => 'required|string',
@@ -42,34 +33,23 @@ class NoticiaController extends Controller
         ]);
 
         if ($request->hasFile('imagen_destacada')) {
-            try {
-                // Usa las credenciales del servidor para no exponer el secreto de Cloudinary al cliente.
-                $cloudinary = new Cloudinary([
-                    'cloud' => [
-                        'cloud_name' => config('services.cloudinary.cloud_name'),
-                        'api_key' => config('services.cloudinary.api_key'),
-                        'api_secret' => config('services.cloudinary.api_secret'),
-                    ],
-                    'url' => ['secure' => true],
-                ]);
+            $cloudinary = new Cloudinary([
+                'cloud' => [
+                    'cloud_name' => config('services.cloudinary.cloud_name'),
+                    'api_key' => config('services.cloudinary.api_key'),
+                    'api_secret' => config('services.cloudinary.api_secret'),
+                ],
+                'url' => ['secure' => true],
+            ]);
 
-                $resultado = $cloudinary->uploadApi()->upload(
-                    $request->file('imagen_destacada')->getRealPath(),
-                    [
-                        // Mantiene las imágenes de noticias agrupadas en Cloudinary.
-                        'folder' => 'noticias',
-                        'resource_type' => 'image',
-                    ]
-                );
-                // La columna existente guarda la URL pública segura, no el archivo local.
-                $validated['imagen_destacada'] = $resultado['secure_url'];
-            } catch (ApiError|RuntimeException $exception) {
-                Log::error('No se pudo cargar la imagen de noticia en Cloudinary.', [
-                    'exception_class' => $exception::class,
-                ]);
-
-                return response()->json(['message' => 'No se pudo cargar la imagen en Cloudinary.'], 502);
-            }
+            $resultado = $cloudinary->uploadApi()->upload(
+                $request->file('imagen_destacada')->getRealPath(),
+                [
+                    'folder' => 'noticias',
+                    'resource_type' => 'image',
+                ]
+            );
+            $validated['imagen_destacada'] = $resultado['secure_url'];
         }
 
         $validated['user_id'] = $request->user()->id;
@@ -85,6 +65,30 @@ class NoticiaController extends Controller
         $noticia = Noticia::findOrFail($id);
 
         return response()->json($noticia, 200);
+    }
+
+    // Restringe las modificaciones móviles al rol administrador y reutiliza el CRUD existente.
+    public function updateFromMobile(Request $request, $id)
+    {
+        $this->authorizeMobileAdministrator($request);
+
+        return $this->update($request, $id);
+    }
+
+    public function destroyFromMobile(Request $request, $id)
+    {
+        $this->authorizeMobileAdministrator($request);
+
+        return $this->destroy($id);
+    }
+
+    private function authorizeMobileAdministrator(Request $request): void
+    {
+        abort_unless(
+            $request->user()?->role?->nombre === 'Administrador',
+            403,
+            'Solo un administrador puede gestionar noticias.'
+        );
     }
 
     // ACTUALIZAR REGISTRO
@@ -104,34 +108,23 @@ class NoticiaController extends Controller
 
         $imagenAnterior = $noticia->imagen_destacada;
         if ($request->hasFile('imagen_destacada')) {
-            try {
-                // Sube la nueva imagen antes de guardar sus datos en la noticia.
-                $cloudinary = new Cloudinary([
-                    'cloud' => [
-                        'cloud_name' => config('services.cloudinary.cloud_name'),
-                        'api_key' => config('services.cloudinary.api_key'),
-                        'api_secret' => config('services.cloudinary.api_secret'),
-                    ],
-                    'url' => ['secure' => true],
-                ]);
+            $cloudinary = new Cloudinary([
+                'cloud' => [
+                    'cloud_name' => config('services.cloudinary.cloud_name'),
+                    'api_key' => config('services.cloudinary.api_key'),
+                    'api_secret' => config('services.cloudinary.api_secret'),
+                ],
+                'url' => ['secure' => true],
+            ]);
 
-                $resultado = $cloudinary->uploadApi()->upload(
-                    $request->file('imagen_destacada')->getRealPath(),
-                    [
-                        // Usa la misma carpeta que la creación de noticias.
-                        'folder' => 'noticias',
-                        'resource_type' => 'image',
-                    ]
-                );
-                // Reemplaza la URL almacenada solo cuando se envió una imagen nueva.
-                $validated['imagen_destacada'] = $resultado['secure_url'];
-            } catch (ApiError|RuntimeException $exception) {
-                Log::error('No se pudo reemplazar la imagen de noticia en Cloudinary.', [
-                    'exception_class' => $exception::class,
-                ]);
-
-                return response()->json(['message' => 'No se pudo cargar la imagen en Cloudinary.'], 502);
-            }
+            $resultado = $cloudinary->uploadApi()->upload(
+                $request->file('imagen_destacada')->getRealPath(),
+                [
+                    'folder' => 'noticias',
+                    'resource_type' => 'image',
+                ]
+            );
+            $validated['imagen_destacada'] = $resultado['secure_url'];
         }
 
         $noticia->update($validated);

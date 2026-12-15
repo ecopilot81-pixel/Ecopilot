@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\TiendaItem;
+use Cloudinary\Cloudinary;
 use Illuminate\Http\Request;
 
 class TiendaItemController extends Controller
@@ -22,8 +23,28 @@ class TiendaItemController extends Controller
             'descripcion_beneficio'   => 'nullable|string',
             'costo_moneda_virtual'    => 'required|integer|min:0',
             'stock'                   => 'required|integer|min:0',
-            'imagen_item'             => 'nullable|string',
+            'imagen_item'             => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
+
+        if ($request->hasFile('imagen_item')) {
+            $cloudinary = new Cloudinary([
+                'cloud' => [
+                    'cloud_name' => config('services.cloudinary.cloud_name'),
+                    'api_key' => config('services.cloudinary.api_key'),
+                    'api_secret' => config('services.cloudinary.api_secret'),
+                ],
+                'url' => ['secure' => true],
+            ]);
+
+            $resultado = $cloudinary->uploadApi()->upload(
+                $request->file('imagen_item')->getRealPath(),
+                [
+                    'folder' => 'tienda_items',
+                    'resource_type' => 'image',
+                ]
+            );
+            $validated['imagen_item'] = $resultado['secure_url'];
+        }
 
         $item = TiendaItem::create($validated);
         return response()->json($item, 201);
@@ -45,8 +66,28 @@ public function update(Request $request, $id)
             'descripcion_beneficio'   => 'nullable|string',
             'costo_moneda_virtual'    => 'sometimes|required|integer|min:0',
             'stock'                   => 'sometimes|required|integer|min:0',
-            'imagen_item'             => 'nullable|string',
+            'imagen_item'             => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
     ]);
+
+    if ($request->hasFile('imagen_item')) {
+        $cloudinary = new Cloudinary([
+            'cloud' => [
+                'cloud_name' => config('services.cloudinary.cloud_name'),
+                'api_key' => config('services.cloudinary.api_key'),
+                'api_secret' => config('services.cloudinary.api_secret'),
+            ],
+            'url' => ['secure' => true],
+        ]);
+
+        $resultado = $cloudinary->uploadApi()->upload(
+            $request->file('imagen_item')->getRealPath(),
+            [
+                'folder' => 'tienda_items',
+                'resource_type' => 'image',
+            ]
+        );
+        $validated['imagen_item'] = $resultado['secure_url'];
+    }
 
     $item->update($validated);
 

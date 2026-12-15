@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PuntoRecolecione;
 use Cloudinary\Api\Exception\ApiError;
 use Cloudinary\Cloudinary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -142,6 +146,55 @@ class WebAuthController extends Controller
         }
 
         return $this->currentProfile($request);
+    }
+
+    // Elimina solo la cuenta autenticada tras confirmar su contraseña y revocar sus tokens.
+    public function deleteCurrentAccount(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+        $user = $request->user();
+
+        // Verifica la contraseña actual antes de ejecutar una acción irreversible.
+        if (!Hash::check($validated['password'], $user->getAuthPassword())) {
+            return response()->json([
+                'message' => 'La contraseña ingresada no es correcta.',
+            ], 422);
+        }
+
+        // Los puntos administrados tienen una relación restrictiva y deben conservarse.
+        if (PuntoRecolecione::where('administrador_id', $user->getKey())->exists()) {
+            return response()->json([
+                'message' => 'No se puede eliminar la cuenta mientras administra puntos de recolección. Contacta a un administrador para reasignarlos.',
+            ], 409);
+        }
+
+        // Revoca los tokens y elimina la cuenta en una sola transacción.
+        try {
+            DB::transaction(function () use ($user) {
+                $user->tokens()->delete();
+                $user->delete();
+            });
+        } catch (QueryException $exception) {
+            // Informa si una clave foránea bloquea el borrado y revierte cambios parciales.
+            if (!in_array($exception->getCode(), ['23000', '23503'], true)) {
+                throw $exception;
+            }
+
+            Log::warning('No se pudo eliminar una cuenta por registros relacionados.', [
+                'user_id' => $user->getKey(),
+                'sql_state' => $exception->getCode(),
+            ]);
+
+            return response()->json([
+                'message' => 'No se puede eliminar la cuenta porque hay registros asociados que deben conservarse.',
+            ], 409);
+        }
+
+        return response()->json([
+            'message' => 'La cuenta y sus datos asociados fueron eliminados.',
+        ]);
     }
 
     // Devuelve el inventario y las recompensas reclamadas por el usuario autenticado.
