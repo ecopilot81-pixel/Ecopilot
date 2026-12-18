@@ -13,6 +13,40 @@ class UserController extends Controller
         $users = User::all();
         return response()->json($users, 200);
     }
+
+    // Muestra el inventario y las recompensas del usuario autenticado.
+    public function miColeccion(Request $request)
+    {
+        $user = $request->user();
+
+        $inventory = $user->tiendaItems()->get()->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'name' => $item->nombre_item,
+                'description' => $item->descripcion_beneficio,
+                'quantity' => $item->pivot->cantidad,
+            ];
+        });
+
+        $rewards = $user->recompensasReclamadas()
+            ->with('paseTemporada.tiendaItem')
+            ->get()
+            ->map(function ($recompensa) {
+                return [
+                    'id' => $recompensa->id,
+                    'name' => $recompensa->paseTemporada->tiendaItem->nombre_item,
+                    'description' => $recompensa->paseTemporada->tiendaItem->descripcion_beneficio,
+                    'season' => $recompensa->paseTemporada->temporada,
+                    'claimedAt' => $recompensa->fecha_reclamo,
+                ];
+            });
+
+        return response()->json([
+            'inventory' => $inventory,
+            'rewards' => $rewards,
+        ], 200);
+    }
+
     // CREAR UN REGISTRO 
     public function store(Request $request) {
 

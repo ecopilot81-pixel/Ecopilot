@@ -56,6 +56,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/my-chat-history', [HistorialChatController::class, 'index']);
     Route::post('/my-chat-history', [HistorialChatController::class, 'store']);
+    Route::get('/my-collection', [UserController::class, 'miColeccion']);
     Route::get('/my-profile', [PerfileController::class, 'miPerfil']);
     Route::post('/my-profile', [PerfileController::class, 'actualizarMiPerfil']);
     Route::put('/my-profile', [PerfileController::class, 'actualizarMiPerfil']);
