@@ -56,6 +56,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/my-chat-history', [HistorialChatController::class, 'index']);
     Route::post('/my-chat-history', [HistorialChatController::class, 'store']);
+    Route::get('/my-profile', [PerfileController::class, 'miPerfil']);
+    Route::post('/my-profile', [PerfileController::class, 'actualizarMiPerfil']);
+    Route::put('/my-profile', [PerfileController::class, 'actualizarMiPerfil']);
+    Route::post('/my-profile/delete', [PerfileController::class, 'eliminarMiCuenta']);
     Route::post('/mobile/noticias', [NoticiaController::class, 'store']);
     // Completa el CRUD móvil de noticias con las validaciones administrativas del controlador.
     Route::put('/mobile/noticias/{id}', [NoticiaController::class, 'updateFromMobile']);
